@@ -1,0 +1,182 @@
+{
+  "document": "ORBIT-9_Anomaly_Recovery_Playbook_ORB9-OPS-2026.pdf",
+  "doc_id": "ORB9-OPS-2026",
+  "revision": "3.4",
+  "total_pages": 12,
+  "nodes": [
+    {
+      "node_id": "1.0",
+      "title": "Mission Overview & Orbit-9 Architecture",
+      "summary": "ORBIT-9 is a 3\u2011axis stabilized Earth\u2011observation smallsat weighing 182 kg with a 5\u2011year design life, equipped with a multispectral imager. Its ground segment consists of two ground stations and one polar relay, all coordinated by the Mission Control Center (MCC) with all operations scheduled in UTC.",
+      "page_number": 3,
+      "children": [
+        {
+          "node_id": "1.1",
+          "title": "Orbital Parameters",
+          "summary": "The spacecraft operates in a Sun\u2011synchronous LEO at 545 km altitude, 97.6\u00b0 inclination, 95.5\u2011min period, with 35.5\u2011min eclipses, and command uplink only above 5\u00b0 elevation. Telemetry and command are handled via S\u2011band (TC 2067.5 MHz, TM 2245.0 MHz) and X\u2011band (8212.5 MHz) links, with pass timing starting 10 min before AOS and no hazardous commands after LOS\u201160 s.",
+          "page_number": 3,
+          "children": []
+        },
+        {
+          "node_id": "1.2",
+          "title": "Subsystem Summary",
+          "summary": "Subsystem summary: EPS/Power (420 W solar array, 28 V bus, Li\u2011ion 8S 40 Ah) with fault prefix ERR\u2011PWR; ADCS (4 wheels, 3 magnetorquers, star trackers, gyros, sun sensors) with ERR\u2011ATT; Thermal (radiators, heaters, thermistors, battery 5\u201335 \u00b0C) with ERR\u2011THM; Comms (dual S\u2011band, X\u2011band transmitter, 512\u2011entry queue, PA <70 \u00b0C) with ERR\u2011COM; OBC (dual cores, ECC RAM, watchdog 8 s, memory scrub 90 s) with ERR\u2011OBC; Payload (multispectral imager, 512 GB recorder, focal plane <30 \u00b0C, recorder <85 % full) with ERR\u2011PAY. No CLI commands are referenced.",
+          "page_number": 3,
+          "children": []
+        }
+      ]
+    },
+    {
+      "node_id": "2.0",
+      "title": "Severity Matrix & SLA Response Times",
+      "summary": "The playbook defines a P1\u2013P4 severity matrix with SLA times from detection to action, authorized roles, and automated/manual actions, and escalates unacknowledged faults via paging and severity upgrades. Example fault code ERR\u2011PWR\u2011209 triggers a P1 response with auto action \u226410 s, human acknowledgment \u22645 min, and first ground command \u226415 min.",
+      "page_number": 4,
+      "children": []
+    },
+    {
+      "node_id": "3.0",
+      "title": "Master Fault Code Lookup Table",
+      "summary": "The Master Fault Code Lookup Table lists each fault (e.g., ERR\u2011PWR\u2011104, ERR\u2011COM\u2011408, ERR\u2011THM\u2011502, ERR\u2011ATT\u2011301, ERR\u2011OBC\u2011601, ERR\u2011PAY\u2011704, ERR\u2011PAY\u2011711) with its subsystem, trigger threshold, root cause, severity, and an immediate recovery CLI command such as EPS.SHED, COM.PING, THM.VALVE.CYCLE, ADCS.RW.DESAT, OBC.MEM.SCRUB, or PAY.IMG.STOP. Faults clear only when the value returns to nominal for 300 s and FLT.CLEAR --code is issued.",
+      "page_number": 5,
+      "children": []
+    },
+    {
+      "node_id": "4.0",
+      "title": "Power & Battery Anomaly Recovery (EPS)",
+      "summary": "Section 4.0 covers procedures for recovering power and battery anomalies in the EPS system. It outlines steps to diagnose and resolve issues, but no specific fault codes or CLI commands are listed in this excerpt.",
+      "page_number": 6,
+      "children": [
+        {
+          "node_id": "4.1",
+          "title": "Solar Array Under-Voltage & Eclipse Shedding Rules",
+          "summary": "When ERR\u2011PWR\u2011104 or ERR\u2011PWR\u2011117 occurs, follow staged shedding: Stage 1 (ERR\u2011PWR\u2011104 or SoC < 40 %) off imager/X\u2011band, Stage 2 (SoC < 35 %) add recorder/second star tracker, Stage 3 (ERR\u2011PWR\u2011117 or SoC < 30 %/bus < 25 V) add all non\u2011survival loads and enter safe mode, restoring when SoC/bus thresholds are met. Use EPS.STATUS to check voltages/SoC, run ADCS.MODE SUNPOINT for ERR\u2011PWR\u2011104, swap array registers with EPS.ARRAY.REGSWAP [H] if voltage stays < 26 V after 5 min, pre\u2011shed Stage 1 5 min before eclipse if SoC < 60 %, never shed OBC/S\u2011band/heat/sensors, and for ERR\u2011PAY\u2011704 send PAY.IMG.STOP, wait 20 min, resume below 24 \u00b0C.",
+          "page_number": 6,
+          "children": []
+        },
+        {
+          "node_id": "4.2",
+          "title": "Battery Thermal Runaway & Bus Disconnect Procedures",
+          "summary": "When ERR\u2011PWR\u2011209 (P1) triggers, the system automatically stops charging the affected string, sheds Stage 2 loads, and isolates the string; if isolation fails, send CMD.ARM followed by EPS.BATT.ISOLATE --string A (or B) [H] and turn off heaters with THM.HTR.OFF --zone 2 (or 3), then verify temperature drop within 10 min. Reconnection occurs only after the string\u2019s temperature falls below 30 \u00b0C for 24 h, voltage imbalance <50 mV, and FD approval, with EPS.BATT.STATUS used for confirmation.",
+          "page_number": 6,
+          "children": []
+        }
+      ]
+    },
+    {
+      "node_id": "5.0",
+      "title": "Ground-to-Satellite Uplink Rate Limiting & Comms Recovery (ERR-COM-429)",
+      "summary": "Section 5.0 covers procedures for limiting ground\u2011to\u2011satellite uplink rates and recovering communications, triggered by fault code ERR\u2011COM\u2011429. No specific CLI commands are listed in this excerpt.",
+      "page_number": 7,
+      "children": [
+        {
+          "node_id": "5.1",
+          "title": "Uplink Command Queue Overflow & Rate Limit Thresholds",
+          "summary": "The uplink command queue must stay below 10 cmd/s sustained, 20 in a burst, or 240 in any 60\u2011s window, with a 512\u2011cmd capacity; when 358 (70%) commands are queued the ground scheduler halves the send rate and triggers ERR\u2011COM\u2011429, and at 461 (90%) or more than 3 REJECT_RATE NACKs in 10 s the queue must be paused. Use COM.QUEUE.PAUSE, COM.QUEUE.STATUS, COM.QUEUE.RESUME (at 5 cmd/s for 60 s then 10 cmd/s) and optionally COM.QUEUE.FLUSH [H] to manage the queue, resuming only when depth falls below 256.",
+          "page_number": 7,
+          "children": []
+        },
+        {
+          "node_id": "5.2",
+          "title": "Exponential Backoff Retry Formula & Window Timing",
+          "summary": "Exponential back\u2011off retries use delay(n) = min(2\u00d72^(n\u22121), 32) s + jitter (0\u20130.5 s), with up to 5 attempts and a worst\u2011case wait of 64.5 s. Retries occur only if LOS time exceeds delay(n)+15 s, reuse the original command sequence number, never auto\u2011retry hazardous commands, and after 5 failures the command is marked FAILED, a ticket is raised, and failover is initiated.",
+          "page_number": 7,
+          "children": []
+        },
+        {
+          "node_id": "5.3",
+          "title": "Backup Relay Station Failover (Station Alpha \u2192 Station Beta \u2192 Svalbard Relay)",
+          "summary": "If Alpha fails after 5 retries or ERR\u2011COM\u2011408 persists, run GS.FAILOVER --to BETA; if Beta misses AOS > 60 s or 3 unacknowledged commands, run GS.FAILOVER --to SVALBARD; return to Alpha after two clean passes with loopback test via GS.FAILOVER --to ALPHA. Escalate to P1 after all three stations fail for 2 orbits, safe mode after 24 h, and note related faults ERR\u2011COM\u2011512 (send COM.XBAND.OFF, resume below 55 \u00b0C) and ERR\u2011PAY\u2011711 (run PAY.SSR.PRIORITIZE and book two X\u2011band passes).",
+          "page_number": 7,
+          "children": []
+        }
+      ]
+    },
+    {
+      "node_id": "6.0",
+      "title": "Thermal Control & Attitude Stabilization (ADCS)",
+      "summary": "Section 6.0 covers Thermal Control & Attitude Stabilization (ADCS). No fault codes or CLI commands are listed.",
+      "page_number": 8,
+      "children": [
+        {
+          "node_id": "6.1",
+          "title": "Reaction Wheel Desaturation & Star-Tracker Blindness Recovery",
+          "summary": "When wheel saturation (ERR\u2011ATT\u2011301) is detected, stop imaging, run **ADCS.RW.DESAT --mode MTQ** to bring all wheels below 2000 rpm within one orbit, and if a wheel draws >1.2 A or vibrates, run **ADCS.RW.DISABLE --id N [H]** and switch to the 3\u2011wheel control law. For star\u2011tracker blindness (ERR\u2011ATT\u2011318), switch to unit 2 with **ADCS.ST.SELECT --unit 2**, allow gyro\u2011only propagation up to 600 s, then if both trackers remain blind run **ADCS.MODE SUNPOINT** and upgrade to P2; restore fine pointing after 60 s of valid quaternions <0.05\u00b0. For tumbling (ERR\u2011ATT\u2011330), run **ADCS.DETUMBLE** (B\u2011dot) until all axes are <0.2\u00b0/s for 300 s, then command **SUNPOINT**.",
+          "page_number": 8,
+          "children": []
+        },
+        {
+          "node_id": "6.2",
+          "title": "Radiator Valve Jam & Heater Fail-Safe Procedures",
+          "summary": "For ERR\u2011THM\u2011502 (radiator valve jam), run THM.VALVE.CYCLE --id N up to three times; if the valve remains jammed closed, stop imaging, turn off X\u2011band, and roll to the cold\u2011face attitude with ADCS.MODE COLDFACE, and if it remains jammed open, enable heaters with THM.HTR.ON --zone N while keeping the battery above 5 \u00b0C. For ERR\u2011THM\u2011511 (heater failure), swap to the redundant element with THM.HTR.SWAP --zone N, or turn the heater off with THM.HTR.OFF --zone N and, if current persists, open the zone power switch via EPS.SWITCH.OPEN --zone N [H]; for sensor disagreement ERR\u2011THM\u2011520, run THM.SENSOR.VOTE --zone N.",
+          "page_number": 8,
+          "children": []
+        }
+      ]
+    },
+    {
+      "node_id": "7.0",
+      "title": "Onboard Flight Computer & Watchdog Resets (OBC)",
+      "summary": "Section 7.0 covers procedures for managing the onboard flight computer and watchdog resets, outlining fault detection, recovery steps, and reboot protocols. No specific fault codes (ERR\u2011*) or CLI commands are listed in the provided text.",
+      "page_number": 9,
+      "children": [
+        {
+          "node_id": "7.1",
+          "title": "Memory Scrubbing Errors & Dual-Redundant Core Switchover",
+          "summary": "Memory scrubbing errors trigger fault codes ERR\u2011OBC\u2011612 (high corrected errors), ERR\u2011OBC\u2011601 (uncorrectable errors), and ERR\u2011OBC\u2011605 (watchdog resets); diagnose with OBC.MEM.STATUS, scrub with OBC.MEM.SCRUB --full, and retire pages with OBC.MEM.RETIRE --page 0xNNNN [H]. Automatic dual\u2011core switchover occurs on watchdog resets, with Core A saving state, Core B booting within 45 s, and manual override via OBC.CORE.SWITCH --to B [H] after verifying heartbeat, CRC32, and time sync.",
+          "page_number": 9,
+          "children": []
+        },
+        {
+          "node_id": "7.2",
+          "title": "Safe-Mode Entry & Exit Verification Checklist",
+          "summary": "Safe\u2011mode entry is triggered automatically by ERR\u2011PWR\u2011117, ERR\u2011OBC\u2011605, ERR\u2011ATT\u2011330, high battery temperatures, or 24 h idle, or manually via OBC.SAFEMODE.ENTER; exit requires root\u2011cause ticketing, >70 % SOC, 27\u201333.6 V bus, 5\u201335 \u00b0C temperatures, <0.2\u00b0/s rates, no ERR\u2011COM, and is executed with CMD.ARM then OBC.SAFEMODE.EXIT [H] restoring subsystems in order. The checklist ensures battery SOC, bus voltage, temperatures, pointing, computer health, and communications meet specified thresholds before safe\u2011mode exit.",
+          "page_number": 9,
+          "children": []
+        }
+      ]
+    },
+    {
+      "node_id": "8.0",
+      "title": "Human-in-the-Loop Override & Firmware Patch Governance",
+      "summary": "Section 8.0 outlines procedures for human\u2011in\u2011the\u2011loop overrides and the governance of firmware patches, ensuring that all changes are reviewed, authorized, and tracked to maintain system integrity. No fault codes or CLI commands are referenced in this section.",
+      "page_number": 10,
+      "children": [
+        {
+          "node_id": "8.1",
+          "title": "Autonomous vs. Manual Action Boundaries",
+          "summary": "Autonomous actions are permitted for load\u2011shedding stages 1\u20133, single\u2011string battery isolation, safe\u2011mode entry, core A\u2192B switchover, wheel desaturation/detumble, and ground\u2011station failover, but any restoration or reconnection (e.g., Stage 3 restore, battery string reconnect, return to Alpha) requires FD approval and is otherwise manual. Queue flush, memory retire, and firmware patch are strictly manual with a two\u2011person rule; the CLI command to temporarily suspend an autonomous function is `AUTO.INHIBIT --func NAME --ttl 5400`.",
+          "page_number": 10,
+          "children": []
+        },
+        {
+          "node_id": "8.2",
+          "title": "Exact Conditions Requiring Flight Director Approval Before Patch Merge",
+          "summary": "Flight Director approval is required before merging a patch if it touches critical systems (EPS, ADCS, thermal, watchdog, boot loader, safe\u2011mode logic), changes thresholds, rate limits, retry rules, command authorization, autonomy boundaries, or has an open P1/P2 ticket; if image size shifts >5 % or peak CPU >70 % in test; if HIL testing is incomplete, failed, or waived; or if it is an emergency patch skipping the 72 h soak. All patches must pass two code reviewers, 100 % regression, 72 h HIL soak, verified rollback image, and SHA\u2011256 record; upload to the inactive core with **FW.UPLOAD**, verify with **FW.VERIFY**, then activate with **FW.ACTIVATE [H]** (no activation during eclipse or with SoC < 60 %); **FW.ROLLBACK [H]** runs automatically if no healthy heartbeat within 120 s.",
+          "page_number": 10,
+          "children": []
+        },
+        {
+          "node_id": "8.3",
+          "title": "Post-Incident Review & Telemetry Logging Requirements",
+          "summary": "Post\u2011incident review must be completed within 48 h for P1, 5 business days for P2, monthly for P3, and trend logs for P4, covering a 10 Hz telemetry window from T\u201115 min to T+60 min. Retained raw telemetry is 5 years, command/audit logs 7 years, and reviews must include timeline, fault codes, SLA status, root cause, and action items with owners and due dates.",
+          "page_number": 10,
+          "children": []
+        }
+      ]
+    },
+    {
+      "node_id": "A",
+      "title": "Appendix A: Quick-Reference Command Glossary",
+      "summary": "The Quick\u2011Reference Command Glossary lists essential CLI commands and their hex opcodes for spacecraft operations, covering hazardous actions (marked [H]), fault clearing, power management, communication, thermal control, attitude control, on\u2011board computer maintenance, payload control, and firmware updates. Key commands include CMD.ARM (0x0101), FLT.CLEAR (0x0110), AUTO.INHIBIT (0x0120), EPS.STATUS (0x1001), COM.PING (0x2001), THM.VALVE.CYCLE (0x3001), ADCS.MODE (0x4001), OBC.MEM.STATUS (0x6001), PAY.IMG.STOP (0x7001), and FW.UPLOAD/VERIFY (0x8001/0x8002).",
+      "page_number": 11,
+      "children": []
+    },
+    {
+      "node_id": "B",
+      "title": "Appendix B: Emergency Contact & Escalation Directory",
+      "summary": "Appendix B lists the simulated emergency contacts and escalation chain for the spacecraft, with the Spacecraft Operator as the first responder, followed by the Flight Director, Backup Flight Director, and Mission Operations Manager for P1 incidents, and subsystem leads for P2 incidents. Key fault codes referenced are ERR\u2011PWR, ERR\u2011ATT, ERR\u2011THM, ERR\u2011COM, ERR\u2011OBC, ERR\u2011PAY.",
+      "page_number": 12,
+      "children": []
+    }
+  ]
+}
