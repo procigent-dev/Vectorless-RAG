@@ -1,0 +1,29 @@
+name: CI Check
+
+on:
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check Python syntax (compileall)
+        run: python -m compileall -q .
+
+      - name: Run pytest (if tests exist)
+        run: |
+          if [ -d "tests" ]; then
+            pip install pytest
+            pytest
+          else
+            echo "No tests folder yet, syntax check passed."
+          fi
